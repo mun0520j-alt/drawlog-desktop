@@ -365,17 +365,18 @@ export default function DrawLogDesktop() {
     const parsed = JSON.parse(await file.text()); if (!["drawlog-personal-v1", "drawlog-personal-v2", "drawlog-personal-v3", "drawlog-personal-v4"].includes(parsed.format)) throw new Error("지원하지 않는 백업입니다.");
     for (const collection of parsed.collections || []) await put("collections", collection);
     for (const tag of parsed.tags || []) await put("tags", tag);
-    for (const project of parsed.projects) await put("projects", project);
+    for (const project of parsed.projects || []) await put("projects", project);
     const existingVersions = new Map((await all<Version>("versions")).map(version => [version.id, version]));
-    const incoming = parsed.versions as (Omit<Version, "image"> & { image: string })[];
+    const incoming = (parsed.versions || []) as (Omit<Version, "image"> & { image: string })[];
     for (const [index, version] of incoming.entries()) {
       setToast(`그림 복원 중… ${index + 1} / ${incoming.length}`);
       const image = await storage.saveImage(await dataUrlToBlob(version.image), version.imageName);
       const previous = existingVersions.get(version.id);
-      await put("versions", { ...version, image });
+      try { await put("versions", { ...version, image }); }
+      catch (error) { await storage.deleteImage(image).catch(() => undefined); throw error; }
       if (previous) await storage.deleteImage(previous.image).catch(() => undefined);
     }
-    for (const entry of parsed.daily) await put("daily", entry);
+    for (const entry of parsed.daily || []) await put("daily", entry);
     for (const review of parsed.reviews || []) await put("reviews", review);
     setToast("백업을 복원했습니다."); await refresh();
   }
