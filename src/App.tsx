@@ -139,7 +139,7 @@ export default function DrawLogDesktop() {
 
   async function runUpdate() {
     if (!updateInfo) return;
-    if (!confirm(`v${updateInfo.version}으로 업데이트하고 앱을 다시 시작할까요? 기록은 그대로 유지됩니다.`)) return;
+    if (!(await confirm(`v${updateInfo.version}으로 업데이트하고 앱을 다시 시작할까요? 기록은 그대로 유지됩니다.`))) return;
     try { setUpdateStatus("업데이트를 내려받는 중…"); setUpdateProgress(0); await installUpdate(updateInfo, setUpdateProgress); }
     catch { setUpdateProgress(null); setUpdateStatus("업데이트 설치에 실패했습니다. 잠시 후 다시 시도해주세요."); }
   }
@@ -296,12 +296,12 @@ export default function DrawLogDesktop() {
   function inspect(version: Version) { setInspectingVersion(version); setInspectionMode("original"); }
 
   async function trashProject(project: Project) {
-    if (!confirm(`‘${project.title}’ Project를 휴지통으로 옮길까요? 그림 기록은 함께 숨겨지며 복원할 수 있습니다.`)) return;
+    if (!(await confirm(`‘${project.title}’ Project를 휴지통으로 옮길까요? 그림 기록은 함께 숨겨지며 복원할 수 있습니다.`))) return;
     await put("projects", { ...project, deletedAt: new Date().toISOString() }); setToast("Project를 휴지통으로 옮겼습니다."); await refresh();
   }
 
   async function trashVersion(version: Version) {
-    if (!confirm(`‘${version.name}’ Version을 휴지통으로 옮길까요?`)) return;
+    if (!(await confirm(`‘${version.name}’ Version을 휴지통으로 옮길까요?`))) return;
     await put("versions", { ...version, deletedAt: new Date().toISOString() }); setEditingVersion(null); setToast("Drawing Version을 휴지통으로 옮겼습니다."); await refresh();
   }
 
@@ -318,7 +318,7 @@ export default function DrawLogDesktop() {
 
   async function loadDemoData() {
     if (projects.length || versions.length || daily.length) { setToast("기존 기록이 있으면 체험 데이터를 추가하지 않습니다."); return; }
-    if (!confirm("개인 기록과 분리된 체험용 Project와 두 개의 Drawing Version을 추가할까요?")) return;
+    if (!(await confirm("개인 기록과 분리된 체험용 Project와 두 개의 Drawing Version을 추가할까요?"))) return;
     const createdAt = new Date().toISOString();
     await put("collections", { id: demoIds.collection, name: "형태 연습", createdAt });
     await put("tags", { id: demoIds.tag, name: "체험기록", createdAt });
@@ -330,7 +330,7 @@ export default function DrawLogDesktop() {
   }
 
   async function removeDemoData() {
-    if (!confirm("DrawLog 체험 기록만 삭제할까요? 직접 만든 기록에는 영향을 주지 않습니다.")) return;
+    if (!(await confirm("DrawLog 체험 기록만 삭제할까요? 직접 만든 기록에는 영향을 주지 않습니다."))) return;
     const storedDemo = (await all<Version>("versions")).filter(version => demoIds.versions.includes(version.id));
     for (const version of storedDemo) { await remove("versions", version.id); await storage.deleteImage(version.image).catch(() => undefined); }
     await Promise.all([remove("projects", demoIds.project), remove("collections", demoIds.collection), remove("tags", demoIds.tag), remove("daily", demoIds.daily)]);
@@ -349,14 +349,14 @@ export default function DrawLogDesktop() {
   }
 
   async function permanentlyDeleteVersion(version: Version) {
-    if (!confirm(`‘${version.name}’ Version을 완전히 삭제할까요? 이 작업은 복구할 수 없습니다.`)) return;
+    if (!(await confirm(`‘${version.name}’ Version을 완전히 삭제할까요? 이 작업은 복구할 수 없습니다.`))) return;
     await remove("versions", version.id); await storage.deleteImage(version.image).catch(() => undefined); setToast("Drawing Version을 완전히 삭제했습니다."); await refresh();
   }
 
   async function permanentlyDeleteProject(project: Project) {
     const storedVersions = await all<Version>("versions");
     const childVersions = storedVersions.filter(version => version.projectId === project.id);
-    if (!confirm(`‘${project.title}’ Project와 연결된 그림 ${childVersions.length}개를 완전히 삭제할까요? 이 작업은 복구할 수 없습니다.`)) return;
+    if (!(await confirm(`‘${project.title}’ Project와 연결된 그림 ${childVersions.length}개를 완전히 삭제할까요? 이 작업은 복구할 수 없습니다.`))) return;
     for (const version of childVersions) { await remove("versions", version.id); await storage.deleteImage(version.image).catch(() => undefined); }
     await remove("projects", project.id); setToast("Project와 연결된 그림을 완전히 삭제했습니다."); await refresh();
   }
