@@ -1,0 +1,11 @@
+{
+  "product": "DrawLog Desktop",
+  "siteVersion": 18,
+  "releasedAt": "2026-12-30",
+  "storage": {
+    "name": "drawlog-desktop",
+    "schemaVersion": 4
+  },
+  "userBackupFormat": "drawlog-personal-v4",
+  "dataCompatibility": "v1-v2-v3-v4-import-compatible"
+}
