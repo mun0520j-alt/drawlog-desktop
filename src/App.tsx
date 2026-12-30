@@ -415,7 +415,7 @@ export default function DrawLogDesktop() {
       product: siteVersion.product,
       generatedAt: new Date().toISOString(),
       app: { siteVersion: siteVersion.siteVersion, releasedAt: siteVersion.releasedAt, desktopVersion: currentAppVersion },
-      storage: { indexedDbName: DB_NAME, indexedDbSchemaVersion: DB_VERSION, userBackupFormat: siteVersion.userBackupFormat },
+      storage: { backend: isDesktop() ? "app-data-files" : "indexeddb-dev", name: DB_NAME, schemaVersion: DB_VERSION, userBackupFormat: siteVersion.userBackupFormat },
       records: { collections: collections.length, tags: availableTags.length, activeProjects: projects.length, activeDrawingVersions: versions.length, dailyRecords: daily.length, trashedProjects: trashedProjects.length, trashedDrawingVersions: trashedVersions.length },
       release: releaseHistory.find(item => item.version === selectedRelease),
     };
