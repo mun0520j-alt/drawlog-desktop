@@ -40,7 +40,7 @@ interface Backend {
 
 function createDesktopBackend(): Backend {
   const base = { baseDir: BaseDirectory.AppData };
-  const cache = new Map<StoreName, Map<string, unknown>>();
+  const cache = new Map<StoreName, Promise<Map<string, unknown>>>();
   const queues = new Map<StoreName, Promise<void>>();
   let ready: Promise<void> | null = null;
   let imagesDir = "";
@@ -55,18 +55,24 @@ function createDesktopBackend(): Backend {
     return ready;
   };
 
-  const load = async (store: StoreName) => {
-    await ensureReady();
+  // Cache the loading promise (not the finished map) so concurrent first reads of the same
+  // store share one file read instead of creating two maps that overwrite each other.
+  const load = (store: StoreName) => {
     const existing = cache.get(store);
     if (existing) return existing;
-    const map = new Map<string, unknown>();
-    const path = `stores/${store}.json`;
-    if (await exists(path, base)) {
-      const parsed = JSON.parse(await readTextFile(path, base)) as Record<string, unknown>[];
-      for (const item of parsed) map.set(String(item[STORE_KEYS[store]]), item);
-    }
-    cache.set(store, map);
-    return map;
+    const loading = (async () => {
+      await ensureReady();
+      const map = new Map<string, unknown>();
+      const path = `stores/${store}.json`;
+      if (await exists(path, base)) {
+        const parsed = JSON.parse(await readTextFile(path, base)) as Record<string, unknown>[];
+        for (const item of parsed) map.set(String(item[STORE_KEYS[store]]), item);
+      }
+      return map;
+    })();
+    cache.set(store, loading);
+    loading.catch(() => cache.delete(store));
+    return loading;
   };
 
   const persist = (store: StoreName) => {
